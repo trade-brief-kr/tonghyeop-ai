@@ -51,7 +51,7 @@ export default {
     }
     if (url.pathname === '/api/health') {
       const { provider, models } = providerConfig(env);
-      return json({ ok: true, provider, model: models[0] }, 200, origin);
+      return json({ ok: true, provider, model: models[0], claude_fallback: !!env.CLAUDE_RELAY_URL }, 200, origin);
     }
     const ROUTES = {
       '/api/officer': { validate: validatePayload, system: OFFICER_SYSTEM, prompt: buildUserPrompt, schema: OFFICER_SCHEMA, clean: (d) => sanitizeResult(d) },
@@ -70,8 +70,8 @@ export default {
     const bad = route.validate(p);
     if (bad) return json({ error: 'bad_request', message: bad }, 400, origin);
     try {
-      const { data, provider, model } = await callModel(env, { system: route.system, user: route.prompt(p), schema: route.schema, check: d => route.clean(d, p) });
-      return json({ ok: true, provider, model, result: data }, 200, origin);
+      const { data, provider, model, fallback_from } = await callModel(env, { system: route.system, user: route.prompt(p), schema: route.schema, check: d => route.clean(d, p) });
+      return json({ ok: true, provider, model, ...(fallback_from ? { fallback: true, fallback_from } : {}), result: data }, 200, origin);
     } catch (e) {
       const st = e.status === 429 ? 429 : 502;
       return json({ error: st === 429 ? 'upstream_quota' : 'upstream_error', message: String(e.message || e).slice(0, 120) }, st, origin);

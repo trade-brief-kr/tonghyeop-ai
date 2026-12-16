@@ -28,7 +28,33 @@ export async function callModel(env, { system, user, schema, timeoutMs = 25000, 
       if (!(e.status === 404 || e.status === 429 || e.status >= 500 || e.name === 'AbortError')) break;
     }
   }
+  // 무료 Gemini(또는 OpenAI) 모델이 모두 실패하면 회사용 Claude 중계 서버로 전환 (CLAUDE_RELAY_URL 설정 시에만)
+  if (env.CLAUDE_RELAY_URL) {
+    try {
+      const { data, model } = await callClaudeRelay(env, system, user, schema, Number(env.CLAUDE_RELAY_TIMEOUT_MS) || 38000);
+      return { data: check ? check(data) : data, provider: 'claude-work', model, fallback_from: provider };
+    } catch (e) {
+      console.warn(`[model] claude-work relay failed: ${e.status || e.name} ${String(e.message).slice(0, 80)}`);
+      if (!lastErr) lastErr = e;
+    }
+  }
   throw lastErr || new Error('model call failed');
+}
+
+// 회사용 Claude 중계: 공용 박스에서 도는 relay.mjs 가 claude-work CLI를 실행한다. 자격증명은 박스에만 있다.
+async function callClaudeRelay(env, system, user, schema, timeoutMs) {
+  if (!env.CLAUDE_RELAY_TOKEN) throw httpError(500, 'CLAUDE_RELAY_TOKEN not configured');
+  const base = String(env.CLAUDE_RELAY_URL).replace(/\/+$/, '');
+  const url = base.endsWith('/v1/generate') ? base : base + '/v1/generate';
+  const r = await withTimeout(timeoutMs, signal => fetch(url, {
+    method: 'POST', signal,
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${env.CLAUDE_RELAY_TOKEN}` },
+    body: JSON.stringify({ system, user, schema })
+  }));
+  if (!r.ok) throw httpError(r.status === 401 ? 502 : r.status, `claude relay ${r.status}`);
+  const j = await r.json().catch(() => null);
+  if (!j || !j.ok || !j.data || typeof j.data !== 'object') throw httpError(502, 'claude relay bad response');
+  return { data: j.data, model: String(j.model || 'claude') };
 }
 
 async function withTimeout(ms, fn) {

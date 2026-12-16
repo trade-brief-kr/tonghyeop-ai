@@ -17,7 +17,11 @@ const env = {
   AI_MODEL: process.env.AI_MODEL || '',
   ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || '',
   ALLOW_FILE_ORIGIN: process.env.ALLOW_FILE_ORIGIN || 'true',
-  RATE_PER_MIN: process.env.RATE_PER_MIN || ''
+  RATE_PER_MIN: process.env.RATE_PER_MIN || '',
+  // 회사용 Claude 폴백(선택): 박스의 claude-relay 주소와 토큰. 예) CLAUDE_RELAY_URL=http://127.0.0.1:8795
+  CLAUDE_RELAY_URL: process.env.CLAUDE_RELAY_URL || '',
+  CLAUDE_RELAY_TOKEN: process.env.CLAUDE_RELAY_TOKEN || '',
+  CLAUDE_RELAY_TIMEOUT_MS: process.env.CLAUDE_RELAY_TIMEOUT_MS || ''
 };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.js': 'text/javascript' };
 
