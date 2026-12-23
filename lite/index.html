@@ -2468,4 +2468,77 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
+<style id="tgg-tutorial-style">
+/* 90초 튜토리얼 (? 버튼 + 모달) */
+.tgg-tut-btn{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid #cfdef4;background:#fff;color:#1761d3;font-weight:900;font-size:18px;line-height:1;display:inline-grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(20,56,116,.08);transition:.15s}
+.tgg-tut-btn:hover,.tgg-tut-btn:focus-visible{background:#eaf2ff;border-color:#7eb0f4;outline:none}
+.tgg-tut-overlay{position:fixed;inset:0;z-index:1000;background:rgba(9,24,56,.62);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(2px)}
+.tgg-tut-overlay[hidden]{display:none!important}
+.tgg-tut-dialog{position:relative;width:min(960px,100%);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 30px 70px rgba(5,18,46,.4);padding:20px 22px 18px;color:#17284a}
+.tgg-tut-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.tgg-tut-head h2{margin:0;font-size:20px;letter-spacing:-.5px;color:#0d2760;line-height:1.3}
+.tgg-tut-head p{margin:4px 0 0;font-size:13px;color:#61708c}
+.tgg-tut-x{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid #dfe8f7;background:#f5f9ff;color:#2258a3;font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
+.tgg-tut-x:hover{background:#eaf2ff}
+.tgg-tut-video{display:block;width:100%;max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px);aspect-ratio:16/9;background:#000;border-radius:14px;object-fit:contain}
+.tgg-tut-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+.tgg-tut-note{font-size:12px;color:#61708c}
+.tgg-tut-note b{color:#2258a3}
+.tgg-tut-actions{display:flex;gap:8px;margin-left:auto}
+.tgg-tut-start{border:0;background:linear-gradient(135deg,#1976df,#0a388d);color:#fff;border-radius:11px;padding:10px 18px;font-weight:800}
+.tgg-tut-close{border:1px solid #cfdef4;background:#fff;color:#2258a3;border-radius:11px;padding:10px 16px;font-weight:750}
+body.tgg-tut-open{overflow:hidden}
+@media(max-width:600px){.tgg-tut-btn{width:34px;height:34px;font-size:17px}.tgg-tut-overlay{padding:8px}.tgg-tut-dialog{padding:14px 12px 12px;border-radius:16px}.tgg-tut-head h2{font-size:16px}.tgg-tut-head p{font-size:12px}.tgg-tut-video{max-height:calc(100dvh - 250px)}}
+@media print{.tgg-tut-btn,.tgg-tut-overlay{display:none!important}}
+</style>
+
+<div class="tgg-tut-overlay" id="tggTutOverlay" hidden>
+ <div class="tgg-tut-dialog" role="dialog" aria-modal="true" aria-labelledby="tggTutTitle" aria-describedby="tggTutSub" tabindex="-1">
+  <div class="tgg-tut-head"><div><h2 id="tggTutTitle">통협꾹이의 AI로운 하루 — 90초 튜토리얼</h2><p id="tggTutSub">주요 기능과 하루 업무 흐름을 90초 영상으로 빠르게 살펴보세요.</p></div><button type="button" class="tgg-tut-x" id="tggTutX" aria-label="튜토리얼 닫기" title="닫기">×</button></div>
+  <video class="tgg-tut-video" id="tggTutVideo" controls playsinline preload="metadata" poster="assets/tutorial-poster.jpg" aria-label="통협꾹이의 AI로운 하루 90초 튜토리얼 영상"><source src="assets/tutorial-90s.mp4" type="video/mp4">이 브라우저는 영상 재생을 지원하지 않습니다.</video>
+  <div class="tgg-tut-foot"><span class="tgg-tut-note">언제든 화면 우측 상단의 <b>?</b> 버튼을 누르면 다시 볼 수 있습니다.</span><div class="tgg-tut-actions"><button type="button" class="tgg-tut-close" id="tggTutClose">닫기</button><button type="button" class="tgg-tut-start" id="tggTutStart">시작하기</button></div></div>
+ </div>
+</div>
+<script id="tggTutorialModule">
+(function(){
+var KEY='tonghyeop_tutorial_seen_v1';
+function seen(){try{return localStorage.getItem(KEY)==='1';}catch(e){return false;}}
+function markSeen(){try{localStorage.setItem(KEY,'1');}catch(e){}}
+var overlay,video,btn,lastFocus=null,autoTimer=null;
+function isOpen(){return overlay&&!overlay.hidden;}
+function openTut(){
+  if(!overlay)return; if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
+  if(isOpen())return;
+  lastFocus=document.activeElement;
+  overlay.hidden=false; document.body.classList.add('tgg-tut-open');
+  var d=overlay.querySelector('.tgg-tut-dialog'); if(d)d.focus({preventScroll:true});
+}
+function closeTut(){
+  if(!isOpen())return;
+  try{video.pause();}catch(e){}
+  overlay.hidden=true; document.body.classList.remove('tgg-tut-open');
+  markSeen();
+  if(lastFocus&&lastFocus.focus&&lastFocus!==document.body){try{lastFocus.focus({preventScroll:true});}catch(e){}}
+  else if(btn)btn.focus({preventScroll:true});
+}
+function init(){
+  overlay=document.getElementById('tggTutOverlay'); video=document.getElementById('tggTutVideo');
+  var top=document.querySelector('.top .topright');
+  if(!overlay||!video||!top)return;
+  btn=document.createElement('button');
+  btn.type='button'; btn.className='tgg-tut-btn'; btn.id='tggTutorialBtn';
+  btn.textContent='?'; btn.title='90초 튜토리얼 보기';
+  btn.setAttribute('aria-label','90초 튜토리얼 보기 (이용 안내)');
+  btn.setAttribute('aria-haspopup','dialog');
+  top.appendChild(btn);
+  btn.addEventListener('click',openTut);
+  ['tggTutX','tggTutClose','tggTutStart'].forEach(function(id){var el=document.getElementById(id); if(el)el.addEventListener('click',closeTut);});
+  overlay.addEventListener('click',function(e){if(e.target===overlay)closeTut();});
+  document.addEventListener('keydown',function(e){if(isOpen()&&(e.key==='Escape'||e.key==='Esc')){e.preventDefault();closeTut();}});
+  window.tggTutorial={open:openTut,close:closeTut};
+  if(!seen()){autoTimer=setTimeout(function(){autoTimer=null; if(!seen())openTut();},700);}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 </body></html>
