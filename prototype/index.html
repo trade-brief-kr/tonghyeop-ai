@@ -2656,6 +2656,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .pr-aud-seg button{border:0;background:#fff;color:#a93358;padding:6px 16px;font-weight:800;font-size:13px;cursor:pointer}
 .pr-aud-seg button+button{border-left:1px solid #f0d0d9}
 .pr-aud-seg button.on{background:#c9304f;color:#fff}
+
+/* 조사 진행 단계 표시 (기존 v26 단계 연출 스타일 재사용) */
+#poStage{margin:0 0 14px}
+#poStage[hidden]{display:none!important}
+.po-stage-bar{height:6px;border-radius:999px;background:#ece7f6;overflow:hidden;margin:0 0 12px}
+.po-stage-bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7b5cd6,#2aa98f);transition:width .45s ease}
+.po-stage-bar.run i{background-image:linear-gradient(90deg,#7b5cd6,#2aa98f,#7b5cd6);background-size:200% 100%;animation:poBar 1.4s linear infinite}
+@keyframes poBar{from{background-position:0 0}to{background-position:-200% 0}}
+.po-stage-msg{margin-top:10px;font-size:12.5px;color:#5d5478;display:flex;gap:8px;align-items:center}
+.po-stage-msg .po-spin{width:12px;height:12px;border-radius:50%;border:2px solid #d9cbf7;border-top-color:#6a4cc0;animation:poSpin .8s linear infinite;flex:0 0 auto}
+@keyframes poSpin{to{transform:rotate(360deg)}}
+#poStage.finished .po-stage-msg .po-spin{display:none}
+.po-verified-box{border:1px solid #bfe3cc;background:#f5fcf7;border-radius:12px;padding:10px 12px}
+.po-verified-box ul{margin:4px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6}
+@media print{#poStage{display:none!important}}
 </style>
 <script id="protoPracticalModule">
 /* PROTOTYPE · 실무 전환 시안 (2026-12-31 장관 시연 대비) — /lite/ 원본은 변경하지 않음 */
@@ -2742,7 +2757,7 @@ let MISSIONS=null, curReport=null, runId=0;
 function officerHTML(){
  const opts=COUNTRIES.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join('');
  return '<div id="poRoot" class="po-root">'+
- '<div class="po-head"><div><h1>AI 상무관 · 현지 실무조사</h1><p>국가와 궁금한 실무 현안을 입력하면 1페이지 실무 보고서를 작성합니다. 사전조사 자료가 있는 21개국은 검증된 공식 출처를 우선 반영합니다.</p></div><div class="po-meta">사전조사 21개국 · 63건 · 그 외 국가는 직접 입력</div></div>'+
+ '<div class="po-head"><div><h1>AI 상무관 · 현지 실무조사</h1><p>국가와 궁금한 실무 현안을 입력하면 1페이지 실무 보고서를 작성합니다. 모든 요청은 AI가 먼저 조사하며, 검증 출처 DB(21개국)에 공식 기관·출처가 있으면 근거로 함께 붙입니다.</p></div><div class="po-meta">검증 출처 DB 21개국 · 63건 · 그 외 국가는 직접 입력</div></div>'+
  '<div class="po-search"><div class="po-search-row">'+
   '<div class="po-field"><label for="poCountry">국가</label><select id="poCountry">'+opts+'<option value="custom">직접 입력 (전체 국가)</option></select>'+
    '<div id="poCustomWrap" hidden><input id="poCustomCountry" maxlength="40" placeholder="예: 독일, 브라질, EU, 칠레" aria-label="국가 직접 입력"/></div></div>'+
@@ -2756,10 +2771,10 @@ function officerHTML(){
    '<div class="po-card"><h3>최근 조사 이력 <button type="button" class="po-linkbtn" id="poHistClear">비우기</button></h3><ul class="po-hist" id="poHist"></ul></div>'+
    '<div class="po-card"><h3>자료 출처·신뢰도 요약</h3><div id="poSources"><div class="po-empty">보고서를 생성하면 검증 출처 반영 여부와 사용한 자료가 표시됩니다.</div></div></div>'+
    '<div class="po-card"><h3>작성 옵션</h3>'+
-    '<label class="po-opt"><input type="checkbox" id="poUseAI" checked/> <span>생성형 AI(무료 Gemini) 종합 사용 — 지연·한도 초과 시 규칙 기반 초안으로 자동 전환</span></label>'+
+    '<label class="po-opt"><input type="checkbox" id="poUseAI" checked/> <span>생성형 AI 조사 사용 — 지연·실패 시 규칙 기반 보고서로 자동 전환</span></label>'+
     '<label class="po-opt"><input type="checkbox" id="poBrief" checked/> <span>글로벌 통상 브리프의 최근 해당국 동향 반영 (21개국)</span></label></div>'+
   '</div>'+
-  '<div class="po-card po-right" id="poReport"><div class="po-placeholder" id="poPlaceholder">왼쪽에 국가와 실무 현안을 입력하고 <b>AI 상무관 보고서 생성</b>을 누르세요.<br/>추천 예시를 누르면 국가와 질문이 입력창에 채워집니다.</div><div id="poReportBody"></div></div>'+
+  '<div class="po-card po-right" id="poReport"><div id="poStage" class="po-stage" hidden></div><div class="po-placeholder" id="poPlaceholder">위쪽에 국가와 실무 현안을 입력하고 <b>AI 상무관 보고서 생성</b>을 누르세요.<br/>추천 예시를 누르면 국가와 질문이 입력창에 채워집니다.</div><div id="poReportBody"></div></div>'+
  '</div></div>';
 }
 
@@ -2811,11 +2826,16 @@ function buildPayload(R,brief){
    opportunities:c.opportunities,risks:c.risks,agencies:(c.agencies||[]).map(a=>({name:a.name,role:a.role})),questions:c.questions,uncertain:c.uncertain}:null,
   scenario:{}};
 }
+/* AI 호출 단일 창구: 제공자(provider)·모델은 Worker 응답이 알려주는 값을 그대로 표시.
+   나중에 Worker 쪽에서 제공자 우선순위(예: 회사 Claude 우선)를 바꿔도 화면 수정이 필요 없음. */
+const PROVIDER_NAMES={gemini:'Gemini',claude:'Claude',openai:'OpenAI'};
+function providerLabel(provider,model){const p=String(provider||'').trim();const pn=PROVIDER_NAMES[p.toLowerCase()]||p;const m=String(model||'').trim();return [pn,m].filter(Boolean).join(' · ')||'AI'}
+async function callOfficerAI(payload,ms){return callOfficer(payload,ms)}
 async function callOfficer(payload,ms){
  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||45000);
  try{const r=await fetch(API+'/api/officer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:ac.signal});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.ok||!j.result)throw Error(j.error==='rate_limited'||j.error==='upstream_quota'?'무료 한도 초과':j.error==='origin_not_allowed'?'허용되지 않은 접속 주소':(j.message||j.error||('HTTP '+r.status)));
+  if(!r.ok||!j.ok||!j.result)throw Error(j.error==='rate_limited'||j.error==='upstream_quota'?'AI 사용 한도 초과':j.error==='origin_not_allowed'?'허용되지 않은 접속 주소':(j.message||j.error||('HTTP '+r.status)));
   return j}
  catch(e){throw Error(e.name==='AbortError'?'응답 시간 초과':/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'AI 서버 연결 실패':e.message)}
  finally{clearTimeout(t)}
@@ -2825,9 +2845,9 @@ function ruleResult(R,brief){
  const c=R.card,co=R.country,q=R.query;
  if(c){
   const facts=(c.key_facts||[]).slice(0,3);
-  return {request_answer:{verdict:'판단 보류',text:'사전조사(확인일 '+(c.checked_date||'-')+') 기준으로 「'+(c.title||'')+'」 관련 공식 사실을 정리했습니다. '+(c.summary||'')+' 요청하신 현안 「'+q.slice(0,120)+'」에 대한 최종 판단은 아래 현지 공식 확인 후 확정해야 합니다.',refs:facts.map((_,i)=>'M'+(i+1))},
+  return {request_answer:{verdict:'판단 보류',text:'검증 출처 DB(확인일 '+(c.checked_date||'-')+') 기준으로 「'+(c.title||'')+'」 관련 공식 사실을 정리했습니다. '+(c.summary||'')+' 요청하신 현안 「'+q.slice(0,120)+'」에 대한 최종 판단은 아래 현지 공식 확인 후 확정해야 합니다.',refs:facts.map((_,i)=>'M'+(i+1))},
    brief_lines:['(판단) '+String(c.summary||c.title||'').slice(0,110),
-    brief&&brief.items.length?'(동향) 최근 브리프 '+co+' 관련 이슈 '+brief.items.length+'건 — 「'+brief.items[0].title.slice(0,50)+'」':' (동향) 사전조사 확인 사실 '+((c.key_facts||[]).length)+'건·소관기관 '+((c.agencies||[]).length)+'곳 기준으로 정리',
+    brief&&brief.items.length?'(동향) 최근 브리프 '+co+' 관련 이슈 '+brief.items.length+'건 — 「'+brief.items[0].title.slice(0,50)+'」':' (동향) 검증 출처 DB 확인 사실 '+((c.key_facts||[]).length)+'건·소관기관 '+((c.agencies||[]).length)+'곳 기준으로 정리',
     '(건의) 소관기관 공식 확인 후 '+(MTITLE[R.m]||'현안')+' 추진 여부 결정'].map(s=>s.trim()),
    status:c.status_hint?{level:c.status_hint.status,reason:c.status_hint.reason}:{level:'주의',reason:'현지 확인 필요'},
    opportunities:(c.opportunities||[]).slice(0,3).map(t=>({text:t,refs:[]})),
@@ -2836,9 +2856,9 @@ function ruleResult(R,brief){
    verify:[...(c.uncertain||[]),...(c.questions||[])].slice(0,6),
    request_letter:{to:(c.agencies||[])[0]?.name||'소관기관',subject:'Request for Information — '+co,body:'Dear Sir or Madam,\n\nWe are conducting a preliminary review based on public information. We would appreciate your guidance on the following points:\n\n'+(c.questions||[]).slice(0,4).map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\nSincerely,\n[Agency / Officer]'},
    sources_used:[]}}
- return {request_answer:{verdict:'판단 보류',text:co+'은(는) 사전조사 자료가 구축되지 않은 국가입니다. 요청하신 현안 「'+q.slice(0,150)+'」에 대해 생성형 AI 응답을 받지 못해, 확인해야 할 항목을 구조화한 규칙 기반 초안을 제공합니다. 사실관계·수치·기관 소관은 현지 공식자료로 확인해야 합니다.',refs:[]},
-  brief_lines:['(판단) '+co+' 관련 사전조사 미구축 — 요청 현안의 사실관계 확인 필요','(동향) 글로벌 통상 브리프·현지 정부 발표 등 공개자료로 최신 동향 확인 필요','(건의) 현지 공관·KOTRA 무역관 및 '+co+' 소관 부처에 공식 확인 요청'],
-  status:{level:'주의',reason:'사전조사 자료 없음'},
+ return {request_answer:{verdict:'판단 보류',text:co+'은(는) 검증 출처 DB에 등록되지 않은 국가입니다. 요청하신 현안 「'+q.slice(0,150)+'」에 대해 생성형 AI 응답을 받지 못해, 확인해야 할 항목을 구조화한 규칙 기반 초안을 제공합니다. 사실관계·수치·기관 소관은 현지 공식자료로 확인해야 합니다.',refs:[]},
+  brief_lines:['(판단) '+co+' 관련 검증 출처 DB 미등록 — 요청 현안의 사실관계 확인 필요','(동향) 글로벌 통상 브리프·현지 정부 발표 등 공개자료로 최신 동향 확인 필요','(건의) 현지 공관·KOTRA 무역관 및 '+co+' 소관 부처에 공식 확인 요청'],
+  status:{level:'주의',reason:'검증 출처 DB 미등록'},
   opportunities:[],risks:[{text:'공식 출처가 확인되지 않은 정보는 보고에 사용하지 않도록 주의',refs:[]}],
   next_actions:[{action:co+' 정부 공식 포털·소관 부처 자료에서 요청 현안 관련 규정 확인',when:'이번 주'},{action:'현지 공관·KOTRA 무역관에 현지 확인 요청',when:'이번 주'},{action:'확인 결과를 반영해 보고서 보완 후 빨간펜 검진',when:'2주 내'}],
   verify:[],
@@ -2871,10 +2891,23 @@ function cardSources(c){
  (c.korea_links||[]).forEach(x=>add(String(x.text||'').slice(0,60),x.source_url,'한국 협력'));
  return out;
 }
-function progress(step){
- const names=['요청 확인','사전조사 대조','AI 종합','보고서 작성'];
- return '<div class="po-progress">'+names.map((n,i)=>'<span class="'+(i<step?'done':i===step?'on':'')+'">'+(i<step?'✓ ':'')+n+'</span>').join('')+'</div>';
+const STAGE_DEF=[['🛬','파견'],['🔎','공식자료 탐색'],['🏛️','기관 확인'],['📑','보고서 구성']];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function stageInit(country){
+ const st=E('poStage'); if(!st)return;
+ st.hidden=false; st.classList.remove('finished');
+ st.innerHTML='<div class="v26-stage-head" id="poStageBox"><b>🛰️ AI 상무관 조사 진행 · '+h(country)+'</b><span id="poStageMode" class="v26-badge run">● 진행 중</span></div>'+
+  '<div class="po-stage-bar run" id="poStageBar"><i></i></div>'+
+  '<div class="v26-steps">'+STAGE_DEF.map(([ic,t],n)=>'<div class="v26-step" data-po-step="'+n+'"><span class="v26-ico">'+ic+'</span><strong>'+t+'</strong><small>대기</small></div>').join('')+'</div>'+
+  '<div class="po-stage-msg" id="poStageMsg" role="status" aria-live="polite"><span class="po-spin"></span><span id="poStageMsgText">요청을 접수하고 있습니다…</span></div>';
 }
+function stageStep(n,cls,msg){const el=document.querySelector('#poStage [data-po-step="'+n+'"]');if(!el)return;el.classList.remove('active','done','fail');if(cls)el.classList.add(cls);if(msg!=null)el.querySelector('small').textContent=msg;
+ const done=[...document.querySelectorAll('#poStage .v26-step')].filter(x=>x.classList.contains('done')||x.classList.contains('fail')).length;
+ const bar=E('poStageBar'); if(bar)bar.querySelector('i').style.width=Math.round(done/4*100)+'%';}
+function stageMsg(t){const m=E('poStageMsgText');if(m)m.textContent=t}
+function stageFinish(mode,label){const b=E('poStageMode');if(b){b.className='v26-badge '+(mode==='ai'?'ai':'rule');b.textContent=label}
+ const bar=E('poStageBar');if(bar){bar.classList.remove('run');bar.querySelector('i').style.width='100%'}
+ E('poStage')?.classList.add('finished');}
 
 async function generate(fromHist){
  const co=resolveCountry();
@@ -2882,55 +2915,80 @@ async function generate(fromHist){
  if(co.empty){notify('직접 입력할 국가명을 적어 주세요.');E('poCustomCountry').focus();return}
  if(!q){notify('조사할 실무 현안을 입력해 주세요.');E('poQuery').focus();return}
  const id=++runId, btn=E('poRun'); btn.disabled=true;
- const st=E('poStatus'); st.textContent='사전조사 자료 대조 중…';
+ const st=E('poStatus');
  E('poPlaceholder').hidden=true;
- const body=E('poReportBody'); body.innerHTML=progress(1)+'<div class="po-placeholder">보고서를 작성하고 있습니다…</div>';
- await loadMissions();
+ const body=E('poReportBody'); body.innerHTML='';
+ stageInit(co.name||'');
+ // 1단계 · 파견: 요청 접수
+ stageStep(0,'active',(co.name||'')+' · 요청 접수'); stageMsg('요청을 접수하고 있습니다…'); st.textContent='요청 접수…';
+ await sleep(450); if(id!==runId)return;
+ stageStep(0,'done',(co.name||'')+' · 요청 접수 완료');
+ // 2단계 · 공식자료 탐색: 검증 출처 DB + 글로벌 통상 브리프 (실제 로딩 완료 시 종료)
+ stageStep(1,'active','검증 출처 DB · 글로벌 통상 브리프 조회 중…'); stageMsg('공식자료와 검증 출처 DB를 확인하고 있습니다…'); st.textContent='공식자료 탐색 중…';
+ const dbOK=await loadMissions().then(m=>!!(m&&Object.keys(m).length));
  let R;
  if(co.known){const pm=pickMission(co.cc,q);R={cc:co.cc,country:co.name,known:true,query:q,m:pm.card?pm.m:'free',card:pm.card}}
  else R={cc:'',country:co.name,known:false,query:q,m:guessMission(q),card:null};
  let brief=null;
  if(R.known&&E('poBrief').checked){brief=await loadBrief(R.country)}
  if(id!==runId)return;
- body.innerHTML=progress(2)+'<div class="po-placeholder">'+(E('poUseAI').checked?'생성형 AI가 보고서를 종합하고 있습니다… (최대 45초)':'규칙 기반 초안을 작성하고 있습니다…')+'</div>';
- st.textContent=E('poUseAI').checked?'AI 종합 중…':'규칙 기반 작성 중…';
- let res=null,mode='rule',model='',why='';
- if(E('poUseAI').checked&&API){
+ const dbMsg=!dbOK?'검증 출처 DB 불러오기 실패':R.card?'검증 출처 DB 일치 · 사실 '+((R.card.key_facts||[]).length)+'건':R.known?'검증 출처 DB에 해당 주제 자료 없음':'검증 출처 DB 미등록 국가';
+ stageStep(1,dbOK?'done':'fail',dbMsg+(R.known?' · 브리프 '+(E('poBrief').checked?(brief?brief.items.length+'건':'연결 실패'):'미반영'):''));
+ // 3단계 · 기관 확인: 검증 출처를 근거로 붙여 AI 조사 (응답이 올 때까지 진행 중 표시)
+ const useAI=E('poUseAI').checked&&API;
+ let res=null,mode='rule',model='',provider='',why='';
+ if(useAI){
+  const t0=Date.now();
+  const tick=()=>{const sec=Math.round((Date.now()-t0)/1000);stageStep(2,'active','AI 조사·기관 확인 중… '+sec+'초'+(R.card?' · 검증 출처 '+((R.card.agencies||[]).length)+'곳 근거 첨부':''));};
+  tick(); stageMsg('AI가 요청 현안을 조사하고 보고서를 작성하고 있습니다… (보통 수십 초)'); st.textContent='AI 조사 중…';
+  const timer=setInterval(tick,1000);
   const payload=buildPayload(R,brief);
-  try{const j=await callOfficer(payload,45000);res=j.result;mode='ai';model=j.model||''}
+  try{const j=await callOfficerAI(payload,45000);res=j.result;mode='ai';model=j.model||'';provider=j.provider||''}
   catch(e){why=e.message;
-   if(id===runId&&/HTTP 5|응답 시간 초과|연결 실패/.test(why)){st.textContent='AI 응답이 지연되어 한 번 더 시도 중…';
-    try{const j=await callOfficer(payload,30000);res=j.result;mode='ai';model=j.model||'';why=''}catch(e2){why=e2.message}}}
- } else why=E('poUseAI').checked?'AI 프록시 미설정':'AI 미사용 선택';
+   if(id===runId&&/HTTP 5|응답 시간 초과|연결 실패/.test(why)){stageMsg('AI 응답이 지연되어 한 번 더 시도하고 있습니다…');st.textContent='AI 재시도 중…';
+    try{const j=await callOfficerAI(payload,30000);res=j.result;mode='ai';model=j.model||'';provider=j.provider||'';why=''}catch(e2){why=e2.message}}}
+  clearInterval(timer);
+ } else why=E('poUseAI').checked?'AI 연결 미설정':'AI 미사용 선택';
  if(id!==runId)return;
- if(!res){res=ruleResult(R,brief);mode='rule'}
- R.result=res;R.mode=mode;R.model=model;R.why=why;R.brief=brief;R.checks=checklist(R,res);R.sources=cardSources(R.card);R.at=new Date().toISOString();
+ if(res){stageStep(2,'done','AI 조사 완료 · '+providerLabel(provider,model)+(R.card?' · 검증 출처 근거 반영':''))}
+ else{
+  res=ruleResult(R,brief);mode='rule';
+  stageStep(2,'fail','AI 응답 없음 ('+why+') → '+(R.card?'검증 출처 DB 기반 규칙 보고서로 전환':'일반 확인 체크리스트 기반 규칙 보고서로 전환'));
+ }
+ // 4단계 · 보고서 구성
+ stageStep(3,'active','보고서 구성 중…'); stageMsg('보고서를 구성하고 있습니다…');
+ await sleep(300); if(id!==runId)return;
+ R.result=res;R.mode=mode;R.model=model;R.provider=provider;R.why=why;R.brief=brief;R.checks=checklist(R,res);R.sources=cardSources(R.card);R.at=new Date().toISOString();
  curReport=R;
  renderReport(R);renderSources(R);
+ stageStep(3,'done',mode==='ai'?'보고 완료 · 아래 보고서 확인':'보고 완료 · 규칙 기반 보고서 (AI 미사용)');
+ stageFinish(mode,mode==='ai'?'🤖 AI 조사 완료 · '+providerLabel(provider,model):'🧩 규칙 기반 보고서');
+ stageMsg(mode==='ai'?'조사 완료 · 아래 보고서를 확인하세요.':'AI 응답을 받지 못해 규칙 기반 보고서로 작성했습니다 ('+why+').');
  if(!fromHist)saveHistory(R);
  btn.disabled=false;
- st.textContent=(mode==='ai'?'AI 종합 완료':'규칙 기반 초안 작성 완료'+(why?' (AI 미사용: '+why+')':''))+' · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+ st.textContent=(mode==='ai'?'AI 조사 완료 · '+providerLabel(provider,model):'규칙 기반 보고서 작성 완료 (AI 미사용: '+why+')')+' · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 }
 function guessMission(q){const t=q.toLowerCase();let best='free',s0=0;for(const m of ['supply','entry','partner']){const s=MKEYS[m].filter(k=>t.includes(k)).length;if(s>s0){s0=s;best=m}}return best}
 
 const refTag=refs=>(refs&&refs.length)?'<span class="po-refs">['+refs.map(h).join(', ')+']</span>':'';
 function renderReport(R){
  const r=R.result, verified=!!R.card;
- const badges='<span class="po-badge '+(verified?'verified':'draft')+'">'+(verified?'✓ 검증 출처 반영':'✎ AI 초안 · 현지 확인 필요')+'</span>'+
-  '<span class="po-badge '+(R.mode==='ai'?'ai':'rule')+'">'+(R.mode==='ai'?'🤖 AI 종합'+(R.model?' · '+h(R.model):''):'🧩 규칙 기반 초안')+'</span>';
+ const badges='<span class="po-badge '+(verified?'verified':'draft')+'">'+(verified?'✓ 검증 출처 반영':R.mode==='ai'?'✎ AI 초안 · 현지 확인 필요':'✎ 규칙 기반 · 현지 확인 필요')+'</span>'+
+  '<span class="po-badge '+(R.mode==='ai'?'ai':'rule')+'">'+(R.mode==='ai'?'🤖 AI 조사 · '+h(providerLabel(R.provider,R.model)):'🧩 규칙 기반 보고서 (AI 미사용)')+'</span>';
  const li=(arr,f)=>arr&&arr.length?'<ul>'+arr.map(f).join('')+'</ul>':'<p class="po-empty">해당 항목 없음 — 현지 확인 후 보완</p>';
  const html='<div class="po-report-head"><div><h2>'+h(R.country)+' · 1페이지 실무 보고서</h2><div class="sub">요청: '+h(R.query.slice(0,160))+(R.query.length>160?'…':'')+' · 작성 '+h(R.at.slice(0,10))+' · 유형 '+h(MTITLE[R.m]||MTITLE.free)+'</div></div><div class="po-badges">'+badges+'</div></div>'+
   '<div class="po-sec"><h4>요청에 대한 답변</h4><p><span class="po-verdict">'+h(r.request_answer?.verdict||'판단 보류')+'</span>'+h(r.request_answer?.text||'')+refTag(r.request_answer?.refs)+'</p></div>'+
   '<div class="po-sec"><h4>핵심 요약 (3줄)</h4><div class="po-lines">'+(r.brief_lines||[]).map((l,i)=>'<div>'+['①','②','③'][i]+' '+h(l)+'</div>').join('')+'</div></div>'+
   '<div class="po-two"><div class="po-sec"><h4>기회·활용 가능 사항</h4>'+li(r.opportunities,x=>'<li>'+h(x.text)+refTag(x.refs)+'</li>')+'</div>'+
   '<div class="po-sec"><h4>리스크·유의 사항</h4>'+li(r.risks,x=>'<li>'+h(x.text)+refTag(x.refs)+'</li>')+'</div></div>'+
-  (R.card&&(R.card.agencies||[]).length?'<div class="po-sec"><h4>상대국 소관 기관 (사전조사)</h4><div class="po-agencies">'+(R.card.agencies||[]).slice(0,6).map(a=>'• '+h(a.name)+' — '+h(a.role||'')+(safeUrl(a.url)?' <a href="'+h(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">↗</a>':'')).join('<br/>')+'</div></div>':'')+
+  (R.card&&(R.card.agencies||[]).length?'<div class="po-sec"><h4>상대국 소관 기관 (검증 출처 DB)</h4><div class="po-agencies">'+(R.card.agencies||[]).slice(0,6).map(a=>'• '+h(a.name)+' — '+h(a.role||'')+(safeUrl(a.url)?' <a href="'+h(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">↗</a>':'')).join('<br/>')+'</div></div>':'')+
   '<div class="po-sec"><h4>다음 조치</h4>'+li(r.next_actions,x=>'<li>'+h(x.action)+(x.when?' <small>('+h(x.when)+')</small>':'')+'</li>')+'</div>'+
+  (R.card&&R.sources.length?'<div class="po-sec"><h4>🔗 검증 출처 (검증 출처 DB · 확인일 '+h(R.card.checked_date||'-')+')</h4><div class="po-verified-box"><ul>'+R.sources.slice(0,8).map(x=>'<li>'+(x.url?'<a href="'+h(x.url)+'" target="_blank" rel="noopener noreferrer">'+h(x.title)+'</a>':h(x.title))+'</li>').join('')+'</ul></div></div>':'')+
   '<div class="po-sec"><h4>☑ 현지 공식 확인 필요 체크리스트</h4><ul class="po-check">'+R.checks.map((x,i)=>'<li><label><input type="checkbox" data-po-check="'+i+'"/> <span>'+h(x)+'</span></label></li>').join('')+'</ul></div>'+
   (r.request_letter&&r.request_letter.body?'<details class="po-sec"><summary style="cursor:pointer;font-weight:800;color:#173a75;font-size:13.5px">✉ 영문 정보요청 서한 초안 (펼치기)</summary><p style="margin-top:6px"><b>To:</b> '+h(r.request_letter.to)+'<br/><b>Subject:</b> '+h(r.request_letter.subject)+'</p><pre style="white-space:pre-wrap;font:inherit;font-size:12.5px">'+h(r.request_letter.body)+'</pre></details>':'')+
   '<div class="po-actions-row"><button type="button" class="po-btn" id="poCopy">📋 복사</button><button type="button" class="po-btn" id="poMd">↓ Markdown 저장</button><button type="button" class="po-btn" id="poPrint">🖨 인쇄 / PDF</button>'+
   '<button type="button" class="po-redpen-btn" id="poToRedpen">🖍️ 이 보고서를 AI 빨간펜으로 바로 검진하기</button></div>'+
-  '<div class="po-note">'+(verified?'※ 사전 심층조사(공개자료, 확인일 '+h(R.card.checked_date||'-')+')의 출처를 우선 반영했습니다. ':'※ 사전조사 자료가 없는 국가·주제는 AI 초안 또는 규칙 기반 초안으로 작성되며, 기관명·수치·절차는 현지 공식자료로 반드시 확인해야 합니다. ')+(R.mode==='rule'&&R.why?'(AI 미사용: '+h(R.why)+') ':'')+'사실 검증을 대신하지 않으며 담당자 최종 확인이 필요합니다.</div>';
+  '<div class="po-note">※ '+(R.mode==='ai'?'AI가 작성한 초안입니다. ':'AI 응답을 받지 못해 '+(R.card?'검증 출처 DB를 바탕으로':'일반 확인 항목으로')+' 작성한 규칙 기반 보고서입니다'+(R.why?' (사유: '+h(R.why)+')':'')+'. ')+(verified?'검증 출처 DB의 공식 기관·출처를 근거로 함께 제시했습니다. ':'')+'공식 출처와 현지 확인을 거쳐 담당자가 최종 확인해야 합니다. 비공개 자료 입력 금지.</div>';
  E('poReportBody').innerHTML=html;
  E('poCopy').onclick=()=>copyText(reportText(R),'보고서를 복사했습니다.');
  E('poMd').onclick=()=>download('AI상무관_'+R.country+'_실무보고.md',reportMarkdown(R));
@@ -2939,7 +2997,7 @@ function renderReport(R){
 }
 function reportText(R){
  const r=R.result,L=[];
- L.push('[AI 상무관 1페이지 실무 보고] '+R.country,'요청: '+R.query,'작성: '+R.at.slice(0,10)+' · '+(R.card?'검증 출처 반영':'AI 초안(현지 확인 필요)')+' · '+(R.mode==='ai'?'AI 종합':'규칙 기반 초안'),'');
+ L.push('[AI 상무관 1페이지 실무 보고] '+R.country,'요청: '+R.query,'작성: '+R.at.slice(0,10)+' · '+(R.card?'검증 출처 반영':'검증 출처 DB 미등록')+' · '+(R.mode==='ai'?'AI 조사 · '+providerLabel(R.provider,R.model):'규칙 기반 보고서 (AI 미사용)'),'');
  L.push('□ 요청에 대한 답변 ('+(r.request_answer?.verdict||'판단 보류')+')',' ㅇ '+(r.request_answer?.text||''),'');
  L.push('□ 핵심 요약');(r.brief_lines||[]).forEach(x=>L.push(' ㅇ '+x));L.push('');
  if((r.opportunities||[]).length){L.push('□ 기회·활용 가능 사항');r.opportunities.forEach(x=>L.push(' ㅇ '+x.text));L.push('')}
@@ -2963,22 +3021,22 @@ function reportMarkdown(R){
 }
 function renderSources(R){
  const box=E('poSources');
- let s='<div style="margin-bottom:6px"><span class="po-badge '+(R.card?'verified':'draft')+'">'+(R.card?'✓ 검증 출처 반영':'✎ '+(R.mode==='ai'?'실시간 AI 초안 모드':'규칙 기반 초안 모드'))+'</span></div>';
+ let s='<div style="margin-bottom:6px"><span class="po-badge '+(R.card?'verified':'draft')+'">'+(R.card?'✓ 검증 출처 DB 근거 첨부':'✎ 검증 출처 DB 미등록 국가')+'</span></div>';
  if(R.card){
-  s+='<div style="font-size:12.5px;line-height:1.55"><b>'+h(R.card.title||'')+'</b><br/>사전 심층조사 확인일 '+h(R.card.checked_date||'-')+' · 관련 유형 '+h(MTITLE[R.m]||'')+'</div>';
+  s+='<div style="font-size:12.5px;line-height:1.55"><b>'+h(R.card.title||'')+'</b><br/>검증 출처 DB 확인일 '+h(R.card.checked_date||'-')+' · 관련 유형 '+h(MTITLE[R.m]||'')+'</div>';
   s+='<ul class="po-src-list">'+R.sources.slice(0,10).map(x=>'<li>'+(x.url?'<a href="'+h(x.url)+'" target="_blank" rel="noopener noreferrer">'+h(x.title)+'</a>':h(x.title))+' <small style="color:#8593ad">'+h(x.tag)+'</small></li>').join('')+'</ul>';
   if(R.sources.length>10)s+='<div class="po-empty" style="margin-top:4px">외 '+(R.sources.length-10)+'건</div>';
  } else {
-  s+='<div style="font-size:12.5px;line-height:1.55">'+h(R.country)+'은(는) 사전조사 자료(21개국)에 없어 '+(R.mode==='ai'?'생성형 AI가 요청 내용을 바탕으로 초안을 작성':'규칙 기반으로 확인 항목을 구조화')+'했습니다. 공식 출처는 보고서의 <b>현지 공식 확인 필요 체크리스트</b>로 확인하세요.</div>';
+  s+='<div style="font-size:12.5px;line-height:1.55">'+h(R.country)+'은(는) 검증 출처 DB(21개국)에 없어 '+(R.mode==='ai'?'AI가 요청 내용을 바탕으로 초안을 작성':'규칙 기반으로 확인 항목을 정리')+'했습니다. 공식 출처는 보고서의 <b>현지 공식 확인 필요 체크리스트</b>로 확인하세요.</div>';
  }
  if(R.brief)s+='<div class="po-empty" style="margin-top:6px">글로벌 통상 브리프('+h(R.brief.date||'')+') 관련 이슈 '+R.brief.items.length+'건 반영</div>';
- s+='<div class="po-empty" style="margin-top:6px">종합 방식: '+(R.mode==='ai'?'AI 종합'+(R.model?' · '+h(R.model):''):'규칙 기반'+(R.why?' ('+h(R.why)+')':''))+'</div>';
+ s+='<div class="po-empty" style="margin-top:6px">작성 방식: '+(R.mode==='ai'?'AI 조사 · '+h(providerLabel(R.provider,R.model)):'규칙 기반 보고서'+(R.why?' (AI 미사용: '+h(R.why)+')':''))+'</div>';
  box.innerHTML=s;
 }
 /* 이력 */
 function saveHistory(R){
  const list=lsGet(HIST_KEY,[]);
- list.unshift({cc:R.cc,country:R.country,known:R.known,query:R.query,at:R.at,mode:R.mode,verified:!!R.card,snapshot:{result:R.result,checks:R.checks,sources:R.sources,card:R.card?{title:R.card.title,checked_date:R.card.checked_date,agencies:R.card.agencies}:null,m:R.m,brief:R.brief,model:R.model,why:R.why}});
+ list.unshift({cc:R.cc,country:R.country,known:R.known,query:R.query,at:R.at,mode:R.mode,verified:!!R.card,snapshot:{result:R.result,provider:R.provider,checks:R.checks,sources:R.sources,card:R.card?{title:R.card.title,checked_date:R.card.checked_date,agencies:R.card.agencies}:null,m:R.m,brief:R.brief,model:R.model,why:R.why}});
  lsSet(HIST_KEY,list.slice(0,12));renderHistory();
 }
 function renderHistory(){
@@ -2988,8 +3046,8 @@ function renderHistory(){
  ul.querySelectorAll('[data-hist]').forEach(li=>{const open=()=>{const x=lsGet(HIST_KEY,[])[+li.dataset.hist];if(!x)return;
    if(x.known){E('poCountry').value=x.cc}else{E('poCountry').value='custom';E('poCustomCountry').value=x.country}
    syncCustom();E('poQuery').value=x.query;
-   const s=x.snapshot;const R={cc:x.cc,country:x.country,known:x.known,query:x.query,m:s.m,card:s.card,result:s.result,checks:s.checks,sources:s.sources||[],brief:s.brief,mode:x.mode,model:s.model,why:s.why,at:x.at};
-   curReport=R;E('poPlaceholder').hidden=true;renderReport(R);renderSources(R);E('poStatus').textContent='이력에서 불러왔습니다.';
+   const s=x.snapshot;const R={cc:x.cc,country:x.country,known:x.known,query:x.query,m:s.m,card:s.card,result:s.result,checks:s.checks,sources:s.sources||[],brief:s.brief,mode:x.mode,model:s.model,provider:s.provider,why:s.why,at:x.at};
+   curReport=R;E('poPlaceholder').hidden=true;if(E('poStage'))E('poStage').hidden=true;renderReport(R);renderSources(R);E('poStatus').textContent='이력에서 불러왔습니다.';
    E('poReport').scrollIntoView({behavior:'smooth',block:'start'})};
   li.onclick=open;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
 }
